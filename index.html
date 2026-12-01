@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A kanban-style board for weighing the pros and cons of your options. Runs in the browser, no account, no server.">
+<title>Weighing My Options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#151412,#ece8e2);--mute:light-dark(#6b665f,#a39d94);--line:light-dark(#d2cec7,#3b3631);--brick:light-dark(#c8371e,#ec6a4f);--soft:light-dark(#f3f1ed,#2b2723)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--brick);outline-offset:2px}
+.top{padding:28px max(4vw,16px) 8px;max-width:1240px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
+h1 button{background:none;border:0;padding:0;font:inherit;text-align:left;text-wrap:balance}
+h1 button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px;text-decoration-color:var(--line)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-weight:500;display:inline-grid;place-items:center}
+.btn[aria-pressed=true],.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.st{margin-left:auto;font-size:13px;color:var(--mute)}
+.rank{padding:12px max(4vw,16px) 20px;display:grid;gap:4px;max-width:1000px}
+.rr{display:grid;grid-template-columns:24px minmax(0,240px) minmax(0,1fr) 56px;gap:12px;align-items:center;font-size:15px;min-height:30px}
+.rr.hd{font-size:13px;color:var(--mute);min-height:20px}
+.rr.hd .lg{display:grid;grid-template-columns:1fr 1fr}.lg span:first-child{text-align:right;padding-right:8px}.lg span:last-child{padding-left:8px}
+.rk{font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.rn{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars{display:grid;grid-template-columns:1fr 1fr;height:14px}
+.half{display:flex;height:100%}.half.l{justify-content:flex-end;border-right:2px solid var(--ink)}
+.half i{display:block;height:100%;transition:width .35s ease}
+.half.l i{background:var(--brick)}.half.r i{background:var(--ink)}
+.rv{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rv.neg{color:var(--brick)}
+.board{display:flex;gap:14px;overflow-x:auto;padding:8px max(4vw,16px) 48px;scroll-snap-type:x proximity;align-items:flex-start}
+.col{flex:0 0 300px;background:var(--panel);border-radius:12px;padding:12px 14px 6px;scroll-snap-align:start;box-shadow:0 1px 0 var(--line),0 8px 24px -18px rgb(0 0 0/.5)}
+.ch{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding-bottom:8px;border-bottom:2px solid var(--ink);margin-bottom:8px}
+.ch .rk{font-size:13px}
+.oname{background:none;border:0;text-align:left;font-weight:700;font-size:18px;line-height:1.2;padding:6px 0;min-height:44px}
+.net{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.net.neg{color:var(--brick)}
+.lane{border-radius:8px;padding:4px 6px 8px;margin:0 -6px 6px;min-height:64px;transition:background .15s}
+.lane.over{background:var(--soft);outline:2px dashed var(--line)}
+.lh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);font-weight:500}
+.lh b{color:var(--ink);font-variant-numeric:tabular-nums}.con .lh b{color:var(--brick)}
+.ghost{background:none;border:0;min-height:44px;padding:0 8px;color:var(--mute);font-weight:500}
+.ghost:hover{color:var(--ink)}
+.card{background:var(--soft);border-radius:8px;padding:8px 10px 4px;margin-top:6px;border-left:4px solid var(--ink);cursor:grab}
+.card.con{border-left-color:var(--brick)}
+.card.dragging{opacity:.4}
+.ct{display:block;width:100%;background:none;border:0;text-align:left;padding:2px 0;font-size:15px;line-height:1.35;min-height:32px;overflow-wrap:anywhere}
+.pips{display:flex;margin-left:-9px}
+.pip{width:40px;height:32px;border:0;background:none;padding:0;display:grid;place-items:center}
+.pip::before{content:"";width:24px;height:8px;border-radius:2px;background:var(--line)}
+.pip.on::before{background:var(--ink)}.con .pip.on::before{background:var(--brick)}
+.empty{color:var(--mute);font-size:13px;margin:8px 2px}
+.addcol{flex:0 0 200px;min-height:140px;border:2px dashed var(--line);background:none;border-radius:12px;color:var(--mute);font-weight:500}
+footer{padding:0 max(4vw,16px) 32px;color:var(--mute);font-size:13px}
+footer a{color:inherit}
+dialog{border:0;border-radius:12px;padding:20px;width:min(440px,calc(100vw - 24px));background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog h2{margin:0 0 4px;font-size:20px}
+.lbl{font-size:13px;color:var(--mute);font-weight:500;display:block;margin:14px 0 6px;padding:0}
+textarea,input[type=text],select{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{resize:vertical}
+fieldset{border:0;padding:0;margin:0}
+.segs{display:flex;gap:6px}
+.segs label{flex:1;position:relative}
+.segs input{position:absolute;opacity:0;inset:0}
+.segs span{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;font-size:15px;font-weight:500}
+.segs input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.segs input[value=con]:checked+span{background:var(--brick);border-color:var(--brick);color:#fff}
+.segs input:focus-visible+span{outline:2px solid var(--brick);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.acts{display:flex;gap:8px;margin-top:20px;align-items:center}.sp{flex:1}
+.danger{color:var(--brick);border-color:currentColor;background:none}
+@media(max-width:600px){.rr{grid-template-columns:22px minmax(0,1fr) 48px;row-gap:2px}.rr .bars{grid-column:2/4;grid-row:2}.rr.hd{display:none}.col{flex-basis:86vw}.st{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:reduce){.half i,.lane{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><button id="title" data-act="title" title="Rename this board">Weighing My Options</button></h1>
+  <div class="tools">
+    <button class="btn primary" data-act="addopt">+ Add option</button>
+    <button class="btn" id="sortbtn" aria-pressed="false">Sort by score</button>
+    <button class="btn" id="undo" disabled>Undo</button>
+    <button class="btn" id="copy">Copy summary</button>
+    <button class="btn" id="export">Export</button>
+    <label class="btn file">Import<input type="file" id="import" accept="application/json,.json"></label>
+    <button class="btn" id="newb">New board</button>
+    <span class="st" role="status" id="st">Saved in this browser</span>
+  </div>
+</header>
+<section class="rank" id="rank" aria-label="Ranking"></section>
+<main class="board" id="board" aria-label="Options board"></main>
+<footer>Score = pros minus cons, each weighted 1 to 5. Your board is stored only in this browser; use Export to back it up or move it.</footer>
+
+<dialog id="dc" aria-labelledby="dct"><form id="fc">
+  <h2 id="dct">Edit point</h2>
+  <label class="lbl" for="ctext">Point</label>
+  <textarea id="ctext" rows="3" maxlength="240"></textarea>
+  <fieldset><legend class="lbl">Type</legend><div class="segs">
+    <label><input type="radio" name="kind" value="pro"><span>Pro</span></label>
+    <label><input type="radio" name="kind" value="con"><span>Con</span></label>
+  </div></fieldset>
+  <fieldset><legend class="lbl">Weight</legend><div class="segs">
+    <label><input type="radio" name="w" value="1"><span>1</span></label>
+    <label><input type="radio" name="w" value="2"><span>2</span></label>
+    <label><input type="radio" name="w" value="3"><span>3</span></label>
+    <label><input type="radio" name="w" value="4"><span>4</span></label>
+    <label><input type="radio" name="w" value="5"><span>5</span></label>
+  </div><p class="hint">1 = minor, 5 = deal-maker or deal-breaker</p></fieldset>
+  <label class="lbl" for="copt">Option</label>
+  <select id="copt"></select>
+  <div class="acts"><button type="button" class="btn danger" id="cdel">Delete</button><span class="sp"></span><button type="button" class="btn" id="ccancel">Cancel</button><button type="submit" class="btn primary">Save</button></div>
+</form></dialog>
+
+<dialog id="do" aria-labelledby="dot"><form id="fo">
+  <h2 id="dot">Rename option</h2>
+  <label class="lbl" for="oname">Name</label>
+  <input type="text" id="oname" maxlength="80">
+  <p class="hint" id="ohint" hidden></p>
+  <div class="acts"><button type="button" class="btn danger" id="odel">Delete option</button><span class="sp"></span><button type="button" class="btn" id="ocancel">Cancel</button><button type="submit" class="btn primary">Save</button></div>
+</form></dialog>
+
+<script id="example" type="application/json">{"v":1,"title":"Which laptop should I buy?","sort":false,"options":[
+{"id":"a","name":"Lightweight ultrabook","cards":[
+{"id":"a1","kind":"pro","w":5,"text":"Easy to carry every day"},
+{"id":"a2","kind":"pro","w":4,"text":"All-day battery life"},
+{"id":"a3","kind":"con","w":3,"text":"Few ports; needs a dongle"},
+{"id":"a4","kind":"con","w":2,"text":"Small screen for long sessions"}]},
+{"id":"b","name":"Large-screen workhorse","cards":[
+{"id":"b1","kind":"pro","w":5,"text":"Big screen, fast processor"},
+{"id":"b2","kind":"pro","w":3,"text":"Plenty of ports"},
+{"id":"b3","kind":"con","w":4,"text":"Heavy to carry around"},
+{"id":"b4","kind":"con","w":3,"text":"Costs the most"}]},
+{"id":"c","name":"Keep my current laptop","cards":[
+{"id":"c1","kind":"pro","w":5,"text":"Costs nothing"},
+{"id":"c2","kind":"con","w":4,"text":"Battery barely lasts a meeting"},
+{"id":"c3","kind":"con","w":3,"text":"Slow with newer apps"}]}
+]}</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const KEY='weighing-my-options:v1';
+const EXAMPLE=$('#example').textContent;
+
+function clean(raw){
+  if(!raw||!Array.isArray(raw.options))return null;
+  const str=(x,n)=>String(x==null?'':x).slice(0,n);
+  return{v:1,title:str(raw.title||'Weighing My Options',120),sort:!!raw.sort,
+    options:raw.options.filter(o=>o&&typeof o==='object').map(o=>({id:str(o.id||uid(),40),name:str(o.name||'Untitled option',80),
+      cards:(Array.isArray(o.cards)?o.cards:[]).filter(c=>c&&String(c.text||'').trim()).map(c=>({id:str(c.id||uid(),40),kind:c.kind==='con'?'con':'pro',w:Math.min(5,Math.max(1,Math.round(+c.w)||3)),text:str(c.text,240)}))}))};
+}
+let S=null;try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+if(!S)S=clean(JSON.parse(EXAMPLE));
+let undo=[],edit=null,mode='opt',drag=null,toast=null;
+
+const tot=o=>{let p=0,c=0;for(const k of o.cards)k.kind==='pro'?p+=k.w:c+=k.w;return{p,c,n:p-c}};
+const sgn=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0';
+const optById=id=>S.options.find(o=>o.id===id);
+function findCard(id){for(const o of S.options){const i=o.cards.findIndex(c=>c.id===id);if(i>=0)return{o,c:o.cards[i],i}}return null}
+const ranked=()=>S.options.map(o=>({o,...tot(o)})).sort((a,b)=>b.n-a.n);
+
+function card(c){const a=`data-c="${esc(c.id)}"`;return `<div class="card ${c.kind}" draggable="true" ${a}><button class="ct" data-act="edit" ${a}>${esc(c.text)}</button><div class="pips" role="group" aria-label="Weight ${c.w} of 5">${[1,2,3,4,5].map(i=>`<button class="pip${i<=c.w?' on':''}" data-act="w" data-v="${i}" ${a} aria-label="Set weight ${i}" aria-pressed="${i===c.w}"></button>`).join('')}</div></div>`}
+function col(o,rk){const t=tot(o),id=esc(o.id);
+  const lane=k=>{const cs=o.cards.filter(c=>c.kind===k);return `<div class="lane ${k}" data-o="${id}" data-kind="${k}"><div class="lh"><span>${k==='pro'?'Pros':'Cons'} <b>${k==='pro'?'+'+t.p:'−'+t.c}</b></span><button class="ghost" data-act="add" data-o="${id}" data-kind="${k}">+ Add ${k}</button></div>${cs.map(card).join('')||`<p class="empty">Drop or add a ${k} here</p>`}</div>`};
+  return `<article class="col" data-o="${id}"><header class="ch"><span class="rk">#${rk}</span><button class="oname" data-act="ren" data-o="${id}" title="Rename or delete">${esc(o.name)}</button><span class="net${t.n<0?' neg':''}">${sgn(t.n)}</span></header>${lane('pro')}${lane('con')}</article>`}
+
+function render(){
+  const R=ranked(),rank=new Map(R.map((r,i)=>[r.o.id,i+1]));
+  $('#title').textContent=S.title;document.title=S.title;
+  const m=Math.max(1,...R.map(r=>Math.max(r.p,r.c)));
+  $('#rank').innerHTML=(R.length?`<div class="rr hd"><span></span><span>Option</span><span class="lg"><span>Cons</span><span>Pros</span></span><span class="rv">Net</span></div>`:'')+R.map((r,i)=>`<div class="rr"><span class="rk">${i+1}</span><span class="rn" title="${esc(r.o.name)}">${esc(r.o.name)}</span><div class="bars" aria-label="Pros ${r.p}, cons ${r.c}"><div class="half l"><i style="width:${r.c/m*100}%"></i></div><div class="half r"><i style="width:${r.p/m*100}%"></i></div></div><span class="rv${r.n<0?' neg':''}">${sgn(r.n)}</span></div>`).join('');
+  const list=S.sort?R.map(r=>r.o):S.options;
+  $('#board').innerHTML=list.map(o=>col(o,rank.get(o.id))).join('')+`<button class="addcol" data-act="addopt">+ Add option</button>`;
+  $('#sortbtn').setAttribute('aria-pressed',S.sort?'true':'false');
+  $('#undo').disabled=!undo.length;
+}
+
+function flash(t){clearTimeout(toast);$('#st').textContent=t;toast=setTimeout(()=>{$('#st').textContent='Saved in this browser'},1800)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));$('#st').textContent='Saved in this browser'}catch(e){$('#st').textContent='Not saved: browser storage is unavailable. Use Export.'}}
+function commit(fn){undo.push(JSON.stringify(S));if(undo.length>60)undo.shift();fn();render();save()}
+function doUndo(){if(!undo.length)return;S=JSON.parse(undo.pop());render();save()}
+
+function openCard(cid,oid,kind){
+  const f=cid?findCard(cid):null;if(cid&&!f)return;
+  edit={cid:f?cid:null,oid:f?f.o.id:oid};
+  const k=f?f.c.kind:kind;
+  $('#dct').textContent=f?'Edit point':(k==='con'?'Add a con':'Add a pro');
+  $('#ctext').value=f?f.c.text:'';
+  const fe=$('#fc').elements;fe.kind.value=k;fe.w.value=String(f?f.c.w:3);
+  const sel=$('#copt');sel.innerHTML=S.options.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('');sel.value=edit.oid;
+  const d=$('#cdel');d.hidden=!f;d.textContent='Delete';d.dataset.arm='';
+  $('#dc').showModal();$('#ctext').focus();
+}
+function openName(m,oid){
+  mode=m;const o=m==='opt'&&oid?optById(oid):null;edit={oid:o?oid:null};
+  const d=$('#odel'),h=$('#ohint');d.dataset.arm='';h.hidden=true;
+  if(m==='title'){$('#dot').textContent='Rename board';$('#oname').value=S.title;d.hidden=true}
+  else if(m==='new'){$('#dot').textContent='Start a new board';$('#oname').value='';d.hidden=true;h.hidden=false;h.textContent='This clears the current board. Export it first if you want to keep it.'}
+  else{$('#dot').textContent=o?'Rename option':'Add an option';$('#oname').value=o?o.name:'';d.hidden=!o;d.textContent='Delete option'}
+  $('#do').showModal();$('#oname').focus();
+}
+
+$('#fc').addEventListener('submit',e=>{e.preventDefault();
+  const text=$('#ctext').value.trim();if(!text){$('#ctext').focus();return}
+  const fe=$('#fc').elements,kind=fe.kind.value==='con'?'con':'pro',w=Math.min(5,Math.max(1,+fe.w.value||3)),to=$('#copt').value;
+  commit(()=>{const dest=optById(to)||S.options[0];if(!dest)return;
+    if(edit.cid){const f=findCard(edit.cid);if(!f)return;Object.assign(f.c,{text,kind,w});if(f.o!==dest){f.o.cards.splice(f.i,1);dest.cards.push(f.c)}}
+    else dest.cards.push({id:uid(),kind,w,text})});
+  $('#dc').close();
+});
+$('#cdel').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Confirm delete';return}
+  commit(()=>{const f=findCard(edit.cid);if(f)f.o.cards.splice(f.i,1)});$('#dc').close()});
+$('#ccancel').addEventListener('click',()=>$('#dc').close());
+$('#fo').addEventListener('submit',e=>{e.preventDefault();
+  const name=$('#oname').value.trim();if(!name){$('#oname').focus();return}
+  if(mode==='title')commit(()=>{S.title=name});
+  else if(mode==='new')commit(()=>{S={v:1,title:name,sort:false,options:[{id:uid(),name:'Option A',cards:[]},{id:uid(),name:'Option B',cards:[]}]}});
+  else commit(()=>{if(edit.oid){const o=optById(edit.oid);if(o)o.name=name}else S.options.push({id:uid(),name,cards:[]})});
+  $('#do').close();
+});
+$('#odel').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Confirm: delete with its cards';return}
+  commit(()=>{S.options=S.options.filter(o=>o.id!==edit.oid)});$('#do').close()});
+$('#ocancel').addEventListener('click',()=>$('#do').close());
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='w'){const f=findCard(b.dataset.c),v=+b.dataset.v;if(f&&f.c.w!==v)commit(()=>{f.c.w=v})}
+  else if(a==='edit')openCard(b.dataset.c);
+  else if(a==='add')openCard(null,b.dataset.o,b.dataset.kind);
+  else if(a==='ren')openName('opt',b.dataset.o);
+  else if(a==='addopt')openName('opt',null);
+  else if(a==='title')openName('title');
+});
+$('#sortbtn').addEventListener('click',()=>commit(()=>{S.sort=!S.sort}));
+$('#undo').addEventListener('click',doUndo);
+$('#newb').addEventListener('click',()=>openName('new'));
+$('#copy').addEventListener('click',async()=>{
+  const txt=`${S.title}\n\n`+ranked().map((r,i)=>`${i+1}. ${r.o.name}: ${sgn(r.n)} (pros +${r.p}, cons −${r.c})\n`+r.o.cards.map(c=>`   ${c.kind==='pro'?'+':'−'}${c.w}  ${c.text}`).join('\n')).join('\n\n');
+  try{await navigator.clipboard.writeText(txt);flash('Summary copied')}catch(err){flash('Copy was blocked by the browser')}
+});
+$('#export').addEventListener('click',()=>{
+  try{const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=(S.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'board')+'.json';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);flash('Exported')}
+  catch(e){flash('Export was blocked by the browser')}
+});
+$('#import').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{const data=clean(JSON.parse(await f.text()));if(!data)throw new Error('bad');commit(()=>{S=data});flash('Imported')}
+  catch(err){flash('That file is not a board export')}
+});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea,select')&&!$('#dc').open&&!$('#do').open){e.preventDefault();doUndo()}});
+
+const board=$('#board');
+board.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.card');if(!c)return;drag=c.dataset.c;c.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',drag)}catch(_){}});
+board.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.dragging,.over').forEach(x=>x.classList.remove('dragging','over'))});
+board.addEventListener('dragover',e=>{const l=e.target.closest('.lane');if(!l||!drag)return;e.preventDefault();document.querySelectorAll('.lane.over').forEach(x=>{if(x!==l)x.classList.remove('over')});l.classList.add('over')});
+board.addEventListener('drop',e=>{const l=e.target.closest('.lane');if(!l||!drag)return;e.preventDefault();
+  const cs=[...l.querySelectorAll('.card:not(.dragging)')];let before=null;
+  for(const c of cs){const r=c.getBoundingClientRect();if(e.clientY<r.top+r.height/2){before=c.dataset.c;break}}
+  const id=drag,kind=l.dataset.kind==='con'?'con':'pro',oid=l.dataset.o;drag=null;
+  commit(()=>{const f=findCard(id),o=optById(oid);if(!f||!o)return;f.o.cards.splice(f.i,1);f.c.kind=kind;let at=o.cards.length;if(before){const j=o.cards.findIndex(c=>c.id===before);if(j>=0)at=j}o.cards.splice(at,0,f.c)});
+});
+
+render();
+}
+</script>
+</body>
+</html>
