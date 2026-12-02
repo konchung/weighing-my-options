@@ -77,7 +77,7 @@ fieldset{border:0;padding:0;margin:0}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .acts{display:flex;gap:8px;margin-top:20px;align-items:center}.sp{flex:1}
 .danger{color:var(--brick);border-color:currentColor;background:none}
-.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 20px;scrollbar-width:thin}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--line);margin:0 0 20px}
 .tab{flex:none;min-height:44px;padding:0 14px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--mute);font-weight:500;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
 .tab:hover{color:var(--ink)}.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
 .tab.add{color:var(--mute);font-weight:500}
@@ -203,7 +203,7 @@ function flash(t){clearTimeout(toast);$('#st').textContent=t;toast=setTimeout(()
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D));$('#st').textContent='Saved in this browser'}catch(e){$('#st').textContent='Not saved: browser storage is unavailable. Use Export.'}}
 function commit(fn){undo.push(JSON.stringify(D));if(undo.length>60)undo.shift();fn();render();save()}
 function doUndo(){if(!undo.length)return;D=JSON.parse(undo.pop());render();save()}
-function switchTo(id){if(id===D.active||!D.boards.some(b=>b.id===id))return;D.active=id;render();save();const t=document.querySelector('.tab[aria-selected=true]');if(t){t.focus();t.scrollIntoView({block:'nearest',inline:'nearest'})}}
+function switchTo(id){if(id===D.active||!D.boards.some(b=>b.id===id))return;D.active=id;render();save();const t=document.querySelector('.tab[aria-selected=true]');if(t)t.focus()}
 
 function openCard(cid,oid,kind){
   const f=cid?findCard(cid):null;if(cid&&!f)return;
