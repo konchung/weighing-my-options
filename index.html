@@ -172,6 +172,7 @@ let D=null;
 try{D=cleanStore(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 if(!D){try{const b=cleanBoard(JSON.parse(localStorage.getItem(OLD)));if(b)D={v:2,active:b.id,boards:[b]}}catch(e){}}
 if(!D){const b=cleanBoard(JSON.parse(EXAMPLE));D={v:2,active:b.id,boards:[b]}}
+const blank=t=>({id:uid(),title:t,sort:false,options:[{id:uid(),name:'Option A',cards:[]},{id:uid(),name:'Option B',cards:[]}]});
 let S=null,undo=[],edit=null,mode='opt',drag=null,toast=null;
 const pick=()=>{S=D.boards.find(b=>b.id===D.active)||D.boards[0];D.active=S.id};pick();
 
@@ -219,7 +220,7 @@ function openCard(cid,oid,kind){
 function openName(m,oid){
   mode=m;const o=m==='opt'&&oid?optById(oid):null;edit={oid:o?oid:null};
   const d=$('#odel'),h=$('#ohint');d.dataset.arm='';h.hidden=true;$('#osave').textContent='Save';$('#oname').placeholder='';
-  if(m==='title'){$('#dot').textContent='Rename board';$('#oname').value=S.title;d.hidden=D.boards.length<2;d.textContent='Delete board'}
+  if(m==='title'){$('#dot').textContent='Rename board';$('#oname').value=S.title;d.hidden=false;d.textContent='Delete board'}
   else if(m==='new'){$('#dot').textContent='New board';$('#oname').value='';$('#oname').placeholder='Untitled board';$('#osave').textContent='Create board';d.hidden=true;h.hidden=false;h.textContent='Opens as a new tab. Your other boards stay as they are.'}
   else{$('#dot').textContent=o?'Rename option':'Add an option';$('#oname').value=o?o.name:'';d.hidden=!o;d.textContent='Delete option'}
   $('#do').showModal();$('#oname').focus();
@@ -241,13 +242,13 @@ $('#fo').addEventListener('submit',e=>{e.preventDefault();
   if(!name&&mode==='new')name='Untitled board';
   if(!name){const h=$('#ohint');h.hidden=false;h.textContent='Please enter a name.';$('#oname').focus();return}
   if(mode==='title')commit(()=>{S.title=name});
-  else if(mode==='new')commit(()=>{const b={id:uid(),title:name,sort:false,options:[{id:uid(),name:'Option A',cards:[]},{id:uid(),name:'Option B',cards:[]}]};D.boards.push(b);D.active=b.id});
+  else if(mode==='new')commit(()=>{const b=blank(name);D.boards.push(b);D.active=b.id});
   else commit(()=>{if(edit.oid){const o=optById(edit.oid);if(o)o.name=name}else S.options.push({id:uid(),name,cards:[]})});
   $('#do').close();
 });
 $('#odel').addEventListener('click',e=>{const b=e.currentTarget;
-  if(!b.dataset.arm){b.dataset.arm='1';b.textContent=mode==='title'?'Confirm: delete this board':'Confirm: delete with its cards';return}
-  if(mode==='title')commit(()=>{const i=D.boards.findIndex(x=>x.id===S.id);D.boards.splice(i,1);D.active=(D.boards[i]||D.boards[i-1]).id});
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent=mode==='title'?(D.boards.length>1?'Confirm: delete this board':'Confirm: delete and reset'):'Confirm: delete with its cards';return}
+  if(mode==='title')commit(()=>{const i=D.boards.findIndex(x=>x.id===S.id);D.boards.splice(i,1);if(!D.boards.length)D.boards.push(blank('Untitled board'));D.active=(D.boards[i]||D.boards[i-1]||D.boards[0]).id});
   else commit(()=>{S.options=S.options.filter(o=>o.id!==edit.oid)});
   $('#do').close();
 });

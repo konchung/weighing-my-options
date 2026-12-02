@@ -21,7 +21,7 @@ It's a single HTML file with no build step, no dependencies, no account and no s
 Open `index.html` in a browser, or host it anywhere that serves static files (GitHub Pages works).
 
 - Each board is a tab. **+ New board** adds one; click a tab to switch (or use the left and right arrow keys).
-- Click the title to rename the board, or to delete it when you have more than one.
+- Click the title to rename or delete the board. Deleting your only board resets it to a blank "Untitled board".
 - **+ Add option** adds a column; click an option's name to rename or delete it.
 - **+ Add pro / + Add con** adds a point; click a point's text to edit it, change its type or weight, move it to another option, or delete it.
 - **Export** saves the current board; **Import** adds a saved board as a new tab.
