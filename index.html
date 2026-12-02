@@ -81,6 +81,11 @@ fieldset{border:0;padding:0;margin:0}
 .tab{flex:none;min-height:44px;padding:0 14px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--mute);font-weight:500;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
 .tab:hover{color:var(--ink)}.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
 .tab.add{color:var(--mute);font-weight:500}
+#da{width:min(560px,calc(100vw - 24px))}
+.about h2{font-size:24px;margin:0}.about .ver{color:var(--mute);font-size:13px;margin:2px 0 14px}
+.about p{margin:0 0 12px}.about ul{margin:0 0 12px;padding-left:20px}.about li{margin:2px 0}
+.about dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px}
+.about dt{color:var(--mute)}.about dd{margin:0;overflow-wrap:anywhere}.about a{color:inherit}
 @media(max-width:600px){.rr{grid-template-columns:22px minmax(0,1fr) 48px;row-gap:2px}.rr .bars{grid-column:2/4;grid-row:2}.rr.hd{display:none}.col{flex-basis:86vw}.st{margin-left:0;width:100%}}
 @media(prefers-reduced-motion:reduce){.half i,.lane{transition:none}}
 </style>
@@ -96,12 +101,13 @@ fieldset{border:0;padding:0;margin:0}
     <button class="btn" id="copy">Copy summary</button>
     <button class="btn" id="export">Export</button>
     <label class="btn file">Import<input type="file" id="import" accept="application/json,.json"></label>
+    <button class="btn" id="aboutbtn">About</button>
     <span class="st" role="status" id="st">Saved in this browser</span>
   </div>
 </header>
 <section class="rank" id="rank" aria-label="Ranking"></section>
 <main class="board" id="board" aria-label="Options board"></main>
-<footer>Score = pros minus cons, each weighted 1 to 5. Boards are stored only in this browser; use Export to back one up or move it, and Import to add it back as a new tab.</footer>
+<footer>Score = pros minus cons, each weighted 1 to 5. Boards are stored only in this browser; use Export to back one up or move it, and Import to add it back as a new tab. <a href="#about" id="aboutlink">About this app</a></footer>
 
 <dialog id="dc" aria-labelledby="dct"><form id="fc">
   <h2 id="dct">Edit point</h2>
@@ -131,6 +137,29 @@ fieldset{border:0;padding:0;margin:0}
   <div class="acts"><button type="button" class="btn danger" id="odel">Delete option</button><span class="sp"></span><button type="button" class="btn" id="ocancel">Cancel</button><button type="submit" class="btn primary" id="osave">Save</button></div>
 </form></dialog>
 
+<dialog id="da" aria-labelledby="dat"><div class="about">
+  <h2 id="dat">Weighing My Options</h2>
+  <p class="ver">Version <span id="ver"></span></p>
+  <p>A kanban-style board for making decisions. Give each option its own column, list its pros and cons, and weight every point from 1 (minor) to 5 (deal-maker or deal-breaker). The board adds them up and ranks your options, so you can see which choice comes out ahead and why.</p>
+  <p><b>Score = sum of pro weights &minus; sum of con weights.</b></p>
+  <ul>
+    <li>Several boards, one per decision, shown as tabs</li>
+    <li>Drag cards between options, or between pros and cons</li>
+    <li>Sort by score, undo, and copy a plain-text summary</li>
+    <li>Export a board as JSON and import it back as a new tab</li>
+  </ul>
+  <p>Your boards stay in this browser on this device. Nothing is sent to a server, and there's no account. Clearing your browser data deletes your boards, so export the ones you want to keep.</p>
+  <dl id="aboutlinks">
+    <dt>Name</dt><dd>Weighing My Options</dd>
+    <dt>Version</dt><dd id="ver2"></dd>
+    <dt>Developer</dt><dd>Konway Chung (<a target="_blank" rel="noopener" href="https://github.com/konchung">github.com/konchung</a>)</dd>
+    <dt>Source code</dt><dd><a target="_blank" rel="noopener" href="https://github.com/konchung/weighing-my-options">github.com/konchung/weighing-my-options</a></dd>
+    <dt>Report an issue</dt><dd><a target="_blank" rel="noopener" href="https://github.com/konchung/weighing-my-options/issues">GitHub Issues</a></dd>
+    <dt>License</dt><dd><a target="_blank" rel="noopener" href="https://github.com/konchung/weighing-my-options/blob/main/LICENSE">MIT</a></dd>
+  </dl>
+  <div class="acts"><span class="sp"></span><button type="button" class="btn primary" id="dacl">Close</button></div>
+</div></dialog>
+
 <script id="example" type="application/json">{"v":1,"title":"Which laptop should I buy?","sort":false,"options":[
 {"id":"a","name":"Lightweight ultrabook","cards":[
 {"id":"a1","kind":"pro","w":5,"text":"Easy to carry every day"},
@@ -152,6 +181,7 @@ fieldset{border:0;padding:0;margin:0}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
+const VERSION='1.1.0';
 const KEY='weighing-my-options:v2',OLD='weighing-my-options:v1';
 const EXAMPLE=$('#example').textContent;
 
@@ -294,6 +324,14 @@ board.addEventListener('drop',e=>{const l=e.target.closest('.lane');if(!l||!drag
   const id=drag,kind=l.dataset.kind==='con'?'con':'pro',oid=l.dataset.o;drag=null;
   commit(()=>{const f=findCard(id),o=optById(oid);if(!f||!o)return;f.o.cards.splice(f.i,1);f.c.kind=kind;let at=o.cards.length;if(before){const j=o.cards.findIndex(c=>c.id===before);if(j>=0)at=j}o.cards.splice(at,0,f.c)});
 });
+
+const openAbout=()=>{$('#ver').textContent=VERSION;$('#ver2').textContent=VERSION;if(!$('#da').open)$('#da').showModal()};
+$('#aboutbtn').addEventListener('click',openAbout);
+$('#aboutlink').addEventListener('click',e=>{e.preventDefault();openAbout()});
+$('#dacl').addEventListener('click',()=>$('#da').close());
+$('#da').addEventListener('click',e=>{if(e.target===e.currentTarget)$('#da').close()});
+if(location.hash==='#about')openAbout();
+addEventListener('hashchange',()=>{if(location.hash==='#about')openAbout()});
 
 render();
 }

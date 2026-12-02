@@ -13,6 +13,7 @@ It's a single HTML file with no build step, no dependencies, no account and no s
 - **Drag and drop** cards between options, or between pros and cons (on phones, use the card's edit dialog)
 - **Sort by score**, **undo** (button or Ctrl/Cmd+Z), and **copy summary** as plain text
 - **Export and import** boards as JSON, to back them up or move them between devices (an import opens as a new tab)
+- **About** page with the version, developer and links (also at `#about`)
 - Light and dark themes, follows your system setting
 - Works on desktop and mobile
 
