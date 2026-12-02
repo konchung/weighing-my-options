@@ -124,7 +124,7 @@ fieldset{border:0;padding:0;margin:0}
   <label class="lbl" for="oname">Name</label>
   <input type="text" id="oname" maxlength="80">
   <p class="hint" id="ohint" hidden></p>
-  <div class="acts"><button type="button" class="btn danger" id="odel">Delete option</button><span class="sp"></span><button type="button" class="btn" id="ocancel">Cancel</button><button type="submit" class="btn primary">Save</button></div>
+  <div class="acts"><button type="button" class="btn danger" id="odel">Delete option</button><span class="sp"></span><button type="button" class="btn" id="ocancel">Cancel</button><button type="submit" class="btn primary" id="osave">Save</button></div>
 </form></dialog>
 
 <script id="example" type="application/json">{"v":1,"title":"Which laptop should I buy?","sort":false,"options":[
@@ -202,9 +202,9 @@ function openCard(cid,oid,kind){
 }
 function openName(m,oid){
   mode=m;const o=m==='opt'&&oid?optById(oid):null;edit={oid:o?oid:null};
-  const d=$('#odel'),h=$('#ohint');d.dataset.arm='';h.hidden=true;
+  const d=$('#odel'),h=$('#ohint');d.dataset.arm='';h.hidden=true;$('#osave').textContent='Save';$('#oname').placeholder='';
   if(m==='title'){$('#dot').textContent='Rename board';$('#oname').value=S.title;d.hidden=true}
-  else if(m==='new'){$('#dot').textContent='Start a new board';$('#oname').value='';d.hidden=true;h.hidden=false;h.textContent='This clears the current board. Export it first if you want to keep it.'}
+  else if(m==='new'){$('#dot').textContent='Start a new board';$('#oname').value='';$('#oname').placeholder='Untitled board';$('#osave').textContent='Clear and start new';d.hidden=true;h.hidden=false;h.textContent='This clears the current board. Export it first if you want to keep it. You can undo right after.'}
   else{$('#dot').textContent=o?'Rename option':'Add an option';$('#oname').value=o?o.name:'';d.hidden=!o;d.textContent='Delete option'}
   $('#do').showModal();$('#oname').focus();
 }
@@ -221,7 +221,9 @@ $('#cdel').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.ar
   commit(()=>{const f=findCard(edit.cid);if(f)f.o.cards.splice(f.i,1)});$('#dc').close()});
 $('#ccancel').addEventListener('click',()=>$('#dc').close());
 $('#fo').addEventListener('submit',e=>{e.preventDefault();
-  const name=$('#oname').value.trim();if(!name){$('#oname').focus();return}
+  let name=$('#oname').value.trim();
+  if(!name&&mode==='new')name='Untitled board';
+  if(!name){const h=$('#ohint');h.hidden=false;h.textContent='Please enter a name.';$('#oname').focus();return}
   if(mode==='title')commit(()=>{S.title=name});
   else if(mode==='new')commit(()=>{S={v:1,title:name,sort:false,options:[{id:uid(),name:'Option A',cards:[]},{id:uid(),name:'Option B',cards:[]}]}});
   else commit(()=>{if(edit.oid){const o=optById(edit.oid);if(o)o.name=name}else S.options.push({id:uid(),name,cards:[]})});
