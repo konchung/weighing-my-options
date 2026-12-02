@@ -231,7 +231,7 @@ function render(){
   pick();
   $('#tabs').innerHTML=D.boards.map(b=>`<button class="tab" role="tab" data-act="tab" data-b="${esc(b.id)}" aria-selected="${b.id===S.id}" tabindex="${b.id===S.id?0:-1}" title="${esc(b.title)}">${esc(b.title)}</button>`).join('')+`<button class="tab add" data-act="newtab" title="Add a board">+ New board</button>`;
   const R=ranked(),rank=new Map(R.map((r,i)=>[r.o.id,i+1]));
-  $('#title').textContent=S.title;document.title=S.title;
+  $('#title').textContent=S.title;document.title=`${S.title} - Weighing My Options`;
   const m=Math.max(1,...R.map(r=>Math.max(r.p,r.c)));
   $('#rank').innerHTML=(R.length?`<div class="rr hd"><span></span><span>Option</span><span class="lg"><span>Cons</span><span>Pros</span></span><span class="rv">Net</span></div>`:'')+R.map((r,i)=>`<div class="rr"><span class="rk">${i+1}</span><span class="rn" title="${esc(r.o.name)}">${esc(r.o.name)}</span><div class="bars" aria-label="Pros ${r.p}, cons ${r.c}"><div class="half l"><i style="width:${r.c/m*100}%"></i></div><div class="half r"><i style="width:${r.p/m*100}%"></i></div></div><span class="rv${r.n<0?' neg':''}">${sgn(r.n)}</span></div>`).join('');
   const list=S.sort?R.map(r=>r.o):S.options;
