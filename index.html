@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="A kanban-style board for weighing the pros and cons of your options. Runs in the browser, no account, no server.">
 <title>Weighing My Options</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -14,7 +16,11 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--brick);outline-offset:2px}
-.top{padding:28px max(4vw,16px) 8px;max-width:1240px}
+.appbar{display:flex;align-items:center;gap:10px;padding:10px max(4vw,16px);background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.005em;color:var(--ink);text-decoration:none}
+.logo{width:32px;height:32px;flex:none}.logo .bg{fill:var(--ink)}.logo .con{fill:var(--brick)}.logo .pro,.logo .ax{fill:var(--bg)}
+.appbar .sp{flex:1}.appbar .ghost{color:var(--mute)}
+.top{padding:24px max(4vw,16px) 8px;max-width:1240px}
 h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
 h1 button{background:none;border:0;padding:0;font:inherit;text-align:left;text-wrap:balance}
 h1 button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px;text-decoration-color:var(--line)}
@@ -91,6 +97,11 @@ fieldset{border:0;padding:0;margin:0}
 </style>
 </head>
 <body>
+<div class="appbar">
+  <a class="brand" href="./" aria-label="Weighing My Options home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bg" width="32" height="32" rx="8"/><rect class="con" x="9" y="7" width="6" height="4" rx="1"/><rect class="pro" x="17" y="7" width="8" height="4" rx="1"/><rect class="con" x="5" y="14" width="10" height="4" rx="1"/><rect class="pro" x="17" y="14" width="5" height="4" rx="1"/><rect class="con" x="11" y="21" width="4" height="4" rx="1"/><rect class="pro" x="17" y="21" width="10" height="4" rx="1"/><rect class="ax" x="15.25" y="5" width="1.5" height="22" rx=".75"/></svg>Weighing My Options</a>
+  <span class="sp"></span>
+  <button class="ghost" id="aboutbtn">About</button>
+</div>
 <header class="top">
   <nav class="tabs" id="tabs" role="tablist" aria-label="Boards"></nav>
   <h1><button id="title" data-act="title" title="Rename this board">Weighing My Options</button></h1>
@@ -101,7 +112,6 @@ fieldset{border:0;padding:0;margin:0}
     <button class="btn" id="copy">Copy summary</button>
     <button class="btn" id="export">Export</button>
     <label class="btn file">Import<input type="file" id="import" accept="application/json,.json"></label>
-    <button class="btn" id="aboutbtn">About</button>
     <span class="st" role="status" id="st">Saved in this browser</span>
   </div>
 </header>
