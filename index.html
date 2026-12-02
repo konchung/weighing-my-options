@@ -77,12 +77,17 @@ fieldset{border:0;padding:0;margin:0}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .acts{display:flex;gap:8px;margin-top:20px;align-items:center}.sp{flex:1}
 .danger{color:var(--brick);border-color:currentColor;background:none}
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 20px;scrollbar-width:thin}
+.tab{flex:none;min-height:44px;padding:0 14px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--mute);font-weight:500;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.tab:hover{color:var(--ink)}.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+.tab.add{color:var(--mute);font-weight:500}
 @media(max-width:600px){.rr{grid-template-columns:22px minmax(0,1fr) 48px;row-gap:2px}.rr .bars{grid-column:2/4;grid-row:2}.rr.hd{display:none}.col{flex-basis:86vw}.st{margin-left:0;width:100%}}
 @media(prefers-reduced-motion:reduce){.half i,.lane{transition:none}}
 </style>
 </head>
 <body>
 <header class="top">
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Boards"></nav>
   <h1><button id="title" data-act="title" title="Rename this board">Weighing My Options</button></h1>
   <div class="tools">
     <button class="btn primary" data-act="addopt">+ Add option</button>
@@ -91,13 +96,12 @@ fieldset{border:0;padding:0;margin:0}
     <button class="btn" id="copy">Copy summary</button>
     <button class="btn" id="export">Export</button>
     <label class="btn file">Import<input type="file" id="import" accept="application/json,.json"></label>
-    <button class="btn" id="newb">New board</button>
     <span class="st" role="status" id="st">Saved in this browser</span>
   </div>
 </header>
 <section class="rank" id="rank" aria-label="Ranking"></section>
 <main class="board" id="board" aria-label="Options board"></main>
-<footer>Score = pros minus cons, each weighted 1 to 5. Your board is stored only in this browser; use Export to back it up or move it.</footer>
+<footer>Score = pros minus cons, each weighted 1 to 5. Boards are stored only in this browser; use Export to back one up or move it, and Import to add it back as a new tab.</footer>
 
 <dialog id="dc" aria-labelledby="dct"><form id="fc">
   <h2 id="dct">Edit point</h2>
@@ -148,19 +152,28 @@ fieldset{border:0;padding:0;margin:0}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
-const KEY='weighing-my-options:v1';
+const KEY='weighing-my-options:v2',OLD='weighing-my-options:v1';
 const EXAMPLE=$('#example').textContent;
 
-function clean(raw){
+function cleanBoard(raw){
   if(!raw||!Array.isArray(raw.options))return null;
   const str=(x,n)=>String(x==null?'':x).slice(0,n);
-  return{v:1,title:str(raw.title||'Weighing My Options',120),sort:!!raw.sort,
+  return{id:str(raw.id||uid(),40),title:str(raw.title||'Untitled board',120),sort:!!raw.sort,
     options:raw.options.filter(o=>o&&typeof o==='object').map(o=>({id:str(o.id||uid(),40),name:str(o.name||'Untitled option',80),
       cards:(Array.isArray(o.cards)?o.cards:[]).filter(c=>c&&String(c.text||'').trim()).map(c=>({id:str(c.id||uid(),40),kind:c.kind==='con'?'con':'pro',w:Math.min(5,Math.max(1,Math.round(+c.w)||3)),text:str(c.text,240)}))}))};
 }
-let S=null;try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
-if(!S)S=clean(JSON.parse(EXAMPLE));
-let undo=[],edit=null,mode='opt',drag=null,toast=null;
+function cleanStore(raw){
+  if(!raw||!Array.isArray(raw.boards))return null;
+  const boards=raw.boards.map(cleanBoard).filter(Boolean);if(!boards.length)return null;
+  const seen=new Set();for(const b of boards){while(seen.has(b.id))b.id=uid();seen.add(b.id)}
+  return{v:2,active:boards.some(b=>b.id===raw.active)?raw.active:boards[0].id,boards};
+}
+let D=null;
+try{D=cleanStore(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+if(!D){try{const b=cleanBoard(JSON.parse(localStorage.getItem(OLD)));if(b)D={v:2,active:b.id,boards:[b]}}catch(e){}}
+if(!D){const b=cleanBoard(JSON.parse(EXAMPLE));D={v:2,active:b.id,boards:[b]}}
+let S=null,undo=[],edit=null,mode='opt',drag=null,toast=null;
+const pick=()=>{S=D.boards.find(b=>b.id===D.active)||D.boards[0];D.active=S.id};pick();
 
 const tot=o=>{let p=0,c=0;for(const k of o.cards)k.kind==='pro'?p+=k.w:c+=k.w;return{p,c,n:p-c}};
 const sgn=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0';
@@ -174,6 +187,8 @@ function col(o,rk){const t=tot(o),id=esc(o.id);
   return `<article class="col" data-o="${id}"><header class="ch"><span class="rk">#${rk}</span><button class="oname" data-act="ren" data-o="${id}" title="Rename or delete">${esc(o.name)}</button><span class="net${t.n<0?' neg':''}">${sgn(t.n)}</span></header>${lane('pro')}${lane('con')}</article>`}
 
 function render(){
+  pick();
+  $('#tabs').innerHTML=D.boards.map(b=>`<button class="tab" role="tab" data-act="tab" data-b="${esc(b.id)}" aria-selected="${b.id===S.id}" tabindex="${b.id===S.id?0:-1}" title="${esc(b.title)}">${esc(b.title)}</button>`).join('')+`<button class="tab add" data-act="newtab" title="Add a board">+ New board</button>`;
   const R=ranked(),rank=new Map(R.map((r,i)=>[r.o.id,i+1]));
   $('#title').textContent=S.title;document.title=S.title;
   const m=Math.max(1,...R.map(r=>Math.max(r.p,r.c)));
@@ -185,9 +200,10 @@ function render(){
 }
 
 function flash(t){clearTimeout(toast);$('#st').textContent=t;toast=setTimeout(()=>{$('#st').textContent='Saved in this browser'},1800)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));$('#st').textContent='Saved in this browser'}catch(e){$('#st').textContent='Not saved: browser storage is unavailable. Use Export.'}}
-function commit(fn){undo.push(JSON.stringify(S));if(undo.length>60)undo.shift();fn();render();save()}
-function doUndo(){if(!undo.length)return;S=JSON.parse(undo.pop());render();save()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));$('#st').textContent='Saved in this browser'}catch(e){$('#st').textContent='Not saved: browser storage is unavailable. Use Export.'}}
+function commit(fn){undo.push(JSON.stringify(D));if(undo.length>60)undo.shift();fn();render();save()}
+function doUndo(){if(!undo.length)return;D=JSON.parse(undo.pop());render();save()}
+function switchTo(id){if(id===D.active||!D.boards.some(b=>b.id===id))return;D.active=id;render();save();const t=document.querySelector('.tab[aria-selected=true]');if(t){t.focus();t.scrollIntoView({block:'nearest',inline:'nearest'})}}
 
 function openCard(cid,oid,kind){
   const f=cid?findCard(cid):null;if(cid&&!f)return;
@@ -203,8 +219,8 @@ function openCard(cid,oid,kind){
 function openName(m,oid){
   mode=m;const o=m==='opt'&&oid?optById(oid):null;edit={oid:o?oid:null};
   const d=$('#odel'),h=$('#ohint');d.dataset.arm='';h.hidden=true;$('#osave').textContent='Save';$('#oname').placeholder='';
-  if(m==='title'){$('#dot').textContent='Rename board';$('#oname').value=S.title;d.hidden=true}
-  else if(m==='new'){$('#dot').textContent='Start a new board';$('#oname').value='';$('#oname').placeholder='Untitled board';$('#osave').textContent='Clear and start new';d.hidden=true;h.hidden=false;h.textContent='This clears the current board. Export it first if you want to keep it. You can undo right after.'}
+  if(m==='title'){$('#dot').textContent='Rename board';$('#oname').value=S.title;d.hidden=D.boards.length<2;d.textContent='Delete board'}
+  else if(m==='new'){$('#dot').textContent='New board';$('#oname').value='';$('#oname').placeholder='Untitled board';$('#osave').textContent='Create board';d.hidden=true;h.hidden=false;h.textContent='Opens as a new tab. Your other boards stay as they are.'}
   else{$('#dot').textContent=o?'Rename option':'Add an option';$('#oname').value=o?o.name:'';d.hidden=!o;d.textContent='Delete option'}
   $('#do').showModal();$('#oname').focus();
 }
@@ -225,12 +241,16 @@ $('#fo').addEventListener('submit',e=>{e.preventDefault();
   if(!name&&mode==='new')name='Untitled board';
   if(!name){const h=$('#ohint');h.hidden=false;h.textContent='Please enter a name.';$('#oname').focus();return}
   if(mode==='title')commit(()=>{S.title=name});
-  else if(mode==='new')commit(()=>{S={v:1,title:name,sort:false,options:[{id:uid(),name:'Option A',cards:[]},{id:uid(),name:'Option B',cards:[]}]}});
+  else if(mode==='new')commit(()=>{const b={id:uid(),title:name,sort:false,options:[{id:uid(),name:'Option A',cards:[]},{id:uid(),name:'Option B',cards:[]}]};D.boards.push(b);D.active=b.id});
   else commit(()=>{if(edit.oid){const o=optById(edit.oid);if(o)o.name=name}else S.options.push({id:uid(),name,cards:[]})});
   $('#do').close();
 });
-$('#odel').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Confirm: delete with its cards';return}
-  commit(()=>{S.options=S.options.filter(o=>o.id!==edit.oid)});$('#do').close()});
+$('#odel').addEventListener('click',e=>{const b=e.currentTarget;
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent=mode==='title'?'Confirm: delete this board':'Confirm: delete with its cards';return}
+  if(mode==='title')commit(()=>{const i=D.boards.findIndex(x=>x.id===S.id);D.boards.splice(i,1);D.active=(D.boards[i]||D.boards[i-1]).id});
+  else commit(()=>{S.options=S.options.filter(o=>o.id!==edit.oid)});
+  $('#do').close();
+});
 $('#ocancel').addEventListener('click',()=>$('#do').close());
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
@@ -240,22 +260,25 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='ren')openName('opt',b.dataset.o);
   else if(a==='addopt')openName('opt',null);
   else if(a==='title')openName('title');
+  else if(a==='tab')switchTo(b.dataset.b);
+  else if(a==='newtab')openName('new');
 });
+$('#tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=D.boards.findIndex(b=>b.id===S.id),n=D.boards[i+(e.key==='ArrowRight'?1:-1)];if(n){e.preventDefault();switchTo(n.id)}});
 $('#sortbtn').addEventListener('click',()=>commit(()=>{S.sort=!S.sort}));
 $('#undo').addEventListener('click',doUndo);
-$('#newb').addEventListener('click',()=>openName('new'));
 $('#copy').addEventListener('click',async()=>{
   const txt=`${S.title}\n\n`+ranked().map((r,i)=>`${i+1}. ${r.o.name}: ${sgn(r.n)} (pros +${r.p}, cons −${r.c})\n`+r.o.cards.map(c=>`   ${c.kind==='pro'?'+':'−'}${c.w}  ${c.text}`).join('\n')).join('\n\n');
   try{await navigator.clipboard.writeText(txt);flash('Summary copied')}catch(err){flash('Copy was blocked by the browser')}
 });
 $('#export').addEventListener('click',()=>{
-  try{const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');
+  try{const {id,...b}=S,blob=new Blob([JSON.stringify({v:1,...b},null,2)],{type:'application/json'}),a=document.createElement('a');
     a.href=URL.createObjectURL(blob);a.download=(S.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'board')+'.json';
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);flash('Exported')}
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);flash('Exported this board')}
   catch(e){flash('Export was blocked by the browser')}
 });
 $('#import').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-  try{const data=clean(JSON.parse(await f.text()));if(!data)throw new Error('bad');commit(()=>{S=data});flash('Imported')}
+  try{const raw=JSON.parse(await f.text()),many=cleanStore(raw),one=many?null:cleanBoard(raw),add=many?many.boards:one?[one]:null;if(!add)throw new Error('bad');
+    commit(()=>{for(const b of add){while(D.boards.some(x=>x.id===b.id))b.id=uid();D.boards.push(b)}D.active=add[0].id});flash(add.length>1?`Imported ${add.length} boards`:'Imported as a new tab')}
   catch(err){flash('That file is not a board export')}
 });
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea,select')&&!$('#dc').open&&!$('#do').open){e.preventDefault();doUndo()}});

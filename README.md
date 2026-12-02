@@ -6,12 +6,13 @@ It's a single HTML file with no build step, no dependencies, no account and no s
 
 ## Features
 
+- **Multiple boards as tabs**, one per decision
 - **One column per option**, with separate Pros and Cons lanes
 - **Weights from 1 to 5** on every point; tap the bars on a card to change its weight
 - **Live ranking**: each option's net score (pros minus cons), with bars comparing pros and cons
 - **Drag and drop** cards between options, or between pros and cons (on phones, use the card's edit dialog)
 - **Sort by score**, **undo** (button or Ctrl/Cmd+Z), and **copy summary** as plain text
-- **Export and import** boards as JSON, to back them up or move them between devices
+- **Export and import** boards as JSON, to back them up or move them between devices (an import opens as a new tab)
 - Light and dark themes, follows your system setting
 - Works on desktop and mobile
 
@@ -19,10 +20,11 @@ It's a single HTML file with no build step, no dependencies, no account and no s
 
 Open `index.html` in a browser, or host it anywhere that serves static files (GitHub Pages works).
 
-- Click the title to rename the board.
+- Each board is a tab. **+ New board** adds one; click a tab to switch (or use the left and right arrow keys).
+- Click the title to rename the board, or to delete it when you have more than one.
 - **+ Add option** adds a column; click an option's name to rename or delete it.
 - **+ Add pro / + Add con** adds a point; click a point's text to edit it, change its type or weight, move it to another option, or delete it.
-- **New board** clears the board and starts fresh. Export first if you want to keep the current one.
+- **Export** saves the current board; **Import** adds a saved board as a new tab.
 
 ### Scoring
 
@@ -34,9 +36,9 @@ Use 1 for a minor point and 5 for a deal-maker or deal-breaker.
 
 ## Data and privacy
 
-Your board is saved in your browser's `localStorage` on your device. Nothing is sent anywhere. Clearing your browser data deletes the board, so use **Export** to keep a copy.
+Your boards are saved in your browser's `localStorage` on your device. Nothing is sent anywhere. Clearing your browser data deletes them, so use **Export** to keep copies.
 
-The export format is plain JSON:
+Each board exports as plain JSON:
 
 ```json
 {
